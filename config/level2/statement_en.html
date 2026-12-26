@@ -1,0 +1,284 @@
+<div id="statement_back" class="statement_back" style="display:none"></div>
+<div class="statement-body">
+  <!-- GOAL -->
+  <div class="statement-section statement-goal">
+    <h2><span class="icon icon-goal">&nbsp;</span><span>The Goal</span></h2>
+    <div class="statement-goal-content">
+      <p><b>Guessline</b> is a two-player hidden-information board game on the standard <const>6&times;6</const> grid. Own all squares of a complete <b>row</b> or <b>column</b>, or leave your opponent with zero legal moves. Diagonals do not count.</p>
+      <p style="margin-top: 6px; font-size: 0.92em; opacity: 0.9;">
+        Watch the <a href="https://youtu.be/6FhXYBfZ4t8" target="_blank">video walkthrough</a> &middot;
+        <a href="https://github.com/Joaoprcf/guessline-codingame" target="_blank">Referee source code</a>.
+      </p>
+    </div>
+  </div>
+
+  <!-- RULES -->
+  <div class="statement-section statement-rules">
+    <h2><span class="icon icon-rules">&nbsp;</span><span>Rules</span></h2>
+    <div class="statement-rules-content">
+      <h3 style="font-size: 16px; font-weight: 700; padding-top: 8px; padding-bottom: 6px; color: #838891;">1. The Board &amp; Coordinates</h3>
+      <ul>
+        <li>The board is a square grid of <const>6</const> &times; <const>6</const> cells.</li>
+        <li>The top-left square is (<const>0</const>, <const>0</const>). The <var>x</var>-coordinate increases to the <b>right</b> from <const>0</const> to <const>5</const>, and the <var>y</var>-coordinate increases <b>downward</b> from <const>0</const> to <const>5</const>.</li>
+      </ul>
+      <p style="text-align: center; margin: 10px 0;">
+        <img data-asset="stmt_grid_6x6.png" src="https://cdn-games.codingame.com/community/2638020-1797695232680/b1663bcd053e92f9755ba2ed7f6920c99dc6aa552f9b204efc1968bdf13e2ac5.png" alt="6x6 Guessline coordinate grid with (0,0) at top-left, x increasing right, and y increasing downward" style="height: 270px; width: auto; max-width: 100%; border-radius: 8px;">
+      </p>
+
+      <h3 style="font-size: 16px; font-weight: 700; padding-top: 12px; padding-bottom: 6px; color: #838891;">2. How a Turn Works</h3>
+      <ul>
+        <li>Player <const>0</const> plays <b>Blue X</b> and moves first. Player <const>1</const> plays <b>Red O</b> and moves second. Players alternate turns.</li>
+        <li>When no line is forced, you have a <b>Free Move</b> anywhere on the board. When your opponent forces a row or column, you must play on that line. A <b>legal square</b> is a square on the forced line, or anywhere on the board during a Free Move, that does not contain your own piece or a permanently locked piece. It may contain a hidden opponent piece. On Turn <const>1</const> only, Blue's opening square is not legal. A forced line always contains at least one legal square: the piece your opponent just placed there.</li>
+        <li>On your turn, pick a legal square (<var>x</var>, <var>y</var>) and a direction <var>dir</var>: <action>H</action> for row <var>y</var> or <action>V</action> for column <var>x</var>.</li>
+      </ul>
+
+      <h3 style="font-size: 16px; font-weight: 700; padding-top: 12px; padding-bottom: 6px; color: #838891;">3. Playing on an Empty Square: Hidden Pieces &amp; Clues</h3>
+      <p>Each player receives one horizontal clue counter per row, <var>rowClue</var>, and one vertical clue counter per column, <var>colClue</var>, all starting at <const>0</const>. Each counter tracks how many officially hidden opponent pieces were placed with that direction in that row or column. Placing a hidden piece with <action>H</action> adds <const>+1</const> to your opponent's <var>rowClue</var> for row <var>y</var>, and placing with <action>V</action> adds <const>+1</const> to <var>colClue</var> for column <var>x</var>, without revealing the square. A clue decreases by <const>1</const> when that hidden piece is officially revealed by an attack.</p>
+      <p>After Blue's opening move, placing on an empty square during a <b>Free Move</b> always keeps your piece hidden and forces your opponent onto row <var>y</var> for <action>H</action> or column <var>x</var> for <action>V</action>. A direction switch occurs only when you choose the direction perpendicular to an active forced line.</p>
+      <ul>
+        <li><b>No direction switch:</b> Your new piece stays <b>hidden</b>. Your opponent receives <const>+1</const> on that row's or column's clue counter, the game does not reveal the exact square, and their next turn is forced onto that line.</li>
+        <li><b>Switch direction from the active forced line:</b> Your new piece is <b>revealed</b> on the board with no clue added, and forces your opponent onto your new line. In return, you receive a <b>1-turn Shield</b>, so your opponent cannot damage or capture any of your pieces on their next turn.</li>
+      </ul>
+      <p style="text-align: center; margin: 10px 0;">
+        <img data-asset="stmt_clues_views.png" src="https://cdn-games.codingame.com/community/2638020-1797695232680/90d1f9f29aadee39cff335c1a9cb7edb118c01d8d92805a40c49b4936f5302c1.png" alt="Side-by-side comparison of Red's View and Blue's View after Red plays 3 2 H hidden: Blue sees rowClue[2] = 1 (H1) and is forced onto Row 2 without seeing (3,2)" style="max-width: 100%; height: auto; border-radius: 8px;"><br>
+        <em style="font-size: 0.88em; opacity: 0.85;">Shown on a 4&times;4 board; the rule is the same on 6&times;6.</em>
+      </p>
+
+      <h3 style="font-size: 16px; font-weight: 700; padding-top: 12px; padding-bottom: 6px; color: #838891;">4. Hitting an Opponent's Piece: 3 Hits to Capture</h3>
+      <ul>
+        <li>Playing on an opponent's square, even by guessing a hidden one, spends your turn and gives your opponent a <b>Free Move</b> on the next turn. You must still output a direction <var>dir</var> when attacking, though it only matters on a non-winning capture, where it selects the Protected Line. Attacking never counts as a direction switch.</li>
+        <li><b>3 unshielded hits capture the square:</b>
+          <ul>
+            <li><b>1st hit:</b> reveals the piece if hidden and adds <b>1 crack</b>.</li>
+            <li><b>2nd hit:</b> adds a <b>2nd crack</b>, making the piece critical.</li>
+            <li><b>3rd hit:</b> <b>captures</b> the square. Ownership flips to you, cracks reset to <const>0</const>, and the piece becomes <b>permanently locked</b>. Locked pieces count toward completing a row or column.</li>
+          </ul>
+        </li>
+        <li><b>Non-winning capture rewards:</b> If the capture does not complete a winning row or column, both rewards apply:
+          <ul>
+            <li><b>Cross-Heal:</b> every cracked piece you own in <b>both</b> row <var>y</var> <b>and</b> column <var>x</var> of the captured square heals back to <const>0</const> cracks. Healed pieces stay revealed.</li>
+            <li><b>Protected Line:</b> <b>only one</b> line is shielded for your opponent's next turn: row <var>y</var> if you chose <action>H</action>, or column <var>x</var> if you chose <action>V</action>.</li>
+          </ul>
+        </li>
+        <li><b>Shielded hit:</b> deals no damage and cannot capture. If the piece was hidden, it becomes <b>revealed</b> with <const>0</const> cracks.</li>
+      </ul>
+      <p style="text-align: center; margin: 10px 0;">
+        <img data-asset="stmt_capture_rewards.png" src="https://cdn-games.codingame.com/community/2638020-1797695232680/9ee9770ded05622e0a32332ae29853274625222e63f0383bc1e7edcf6237d595.png" alt="Before and after Blue captures Red's critical piece at (2,1) with 2 1 H: (2,1) locks for Blue, Cross-Heal repairs both (0,1) in Row 1 and (2,3) in Col 2 while leaving off-cross (0,3) cracked, and Protected Line shields only Row 1" style="width: 440px; max-width: 100%; height: auto; border-radius: 8px;"><br>
+        <em style="font-size: 0.88em; opacity: 0.85;">Shown on a 4&times;4 board; the rule is the same on 6&times;6.</em>
+      </p>
+
+      <table style="width:100%; border-collapse:collapse; margin:10px 0;">
+        <thead>
+          <tr style="border-bottom:1px solid #666; text-align:left;">
+            <th style="padding:5px;">Enemy Target</th>
+            <th style="padding:5px;">Shielded?</th>
+            <th style="padding:5px;">Effect</th>
+            <th style="padding:5px;">Clue Removed?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td style="padding:5px;">Hidden intact</td><td style="padding:5px;">No</td><td style="padding:5px;">Revealed, <const>0 &rarr; 1</const> crack</td><td style="padding:5px;">Yes</td></tr>
+          <tr><td style="padding:5px;">Revealed with <const>0</const> or <const>1</const> crack</td><td style="padding:5px;">No</td><td style="padding:5px;"><const>+1</const> crack</td><td style="padding:5px;">No</td></tr>
+          <tr><td style="padding:5px;">Critical with <const>2</const> cracks</td><td style="padding:5px;">No</td><td style="padding:5px;">Flips to you, <const>0</const> cracks, locked</td><td style="padding:5px;">No</td></tr>
+          <tr><td style="padding:5px;">Hidden intact</td><td style="padding:5px;">Yes</td><td style="padding:5px;">Revealed, <const>0</const> cracks</td><td style="padding:5px;">Yes</td></tr>
+          <tr><td style="padding:5px;">Revealed with <const>0</const>, <const>1</const>, or <const>2</const> cracks</td><td style="padding:5px;">Yes</td><td style="padding:5px;">No damage, no capture</td><td style="padding:5px;">No</td></tr>
+        </tbody>
+      </table>
+
+      <h3 style="font-size: 16px; font-weight: 700; padding-top: 12px; padding-bottom: 6px; color: #838891;">5. The First Two Turns</h3>
+      <ul>
+        <li><b>Turn 0, Blue's first move:</b> Blue may play on any square. That first piece starts <b>revealed</b> with no clue, and Red receives a <b>Free Move</b>. Blue's chosen <var>dir</var> has no effect on Turn <const>0</const>.</li>
+        <li><b>Turn 1, Red's reply:</b> Red cannot target Blue's opening square on Turn <const>1</const> only. Red places a <b>hidden</b> piece on any other square and sets the first forced line.</li>
+      </ul>
+
+      <h3 style="font-size: 16px; font-weight: 700; padding-top: 12px; padding-bottom: 6px; color: #838891;">6. Dead-Board Draw</h3>
+      <p>The game ends in a <b>Draw</b> if each player owns at least one permanently locked piece in every row and every column, even if empty squares remain. This condition takes precedence over winning by leaving the opponent with zero legal moves.</p>
+
+      <br>
+      <!-- Victory conditions -->
+      <div class="statement-victory-conditions">
+        <div class="icon victory"></div>
+        <div class="blk">
+          <div class="title">Victory Conditions</div>
+          <div class="text">
+            <ul style="padding-top: 0; padding-bottom: 0;">
+              <li>Own all <const>6</const> squares of any complete row or column.</li>
+              <li>Or leave your opponent with zero legal squares anywhere on the board when the board is not a Dead-Board Draw.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Defeat conditions -->
+      <div class="statement-lose-conditions">
+        <div class="icon lose"></div>
+        <div class="blk">
+          <div class="title">Defeat Conditions</div>
+          <div class="text">
+            <ul style="padding-top: 0; padding-bottom: 0;">
+              <li>Your opponent meets a victory condition first.</li>
+              <li>Your program fails to provide output in the allotted time, outputs a malformed command, or targets an illegal square.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WORKED EXAMPLE -->
+  <div class="statement-section">
+    <h2><span class="icon icon-example">&nbsp;</span><span>Quick 3-Turn Example</span></h2>
+    <div class="statement-example-horizontal">
+      <div class="header" style="width: 195px;">
+        <img data-asset="stmt_ex6_t0.png" src="https://cdn-games.codingame.com/community/2638020-1797695232680/cd9ec4347f770c059d6400fb2722f8c35f8ec6059710e88256f5de574bb0d48a.png" alt="6x6 board after Turn 0: Blue plays 2 2 H, revealed at (2,2) and safe on Turn 1" style="width: 100%; height: auto;">
+      </div>
+      <div class="legend">
+        <div class="title">Turn 0, Blue: <code>2 2 H</code></div>
+        <div class="description">Blue's piece at (<const>2</const>, <const>2</const>) starts revealed as <const>E</const> for Red with no clue. Red gets a Free Move, with (<const>2</const>, <const>2</const>) illegal on Turn <const>1</const>.</div>
+      </div>
+    </div>
+    <div class="statement-example-horizontal">
+      <div class="header" style="width: 195px;">
+        <img data-asset="stmt_ex6_t1.png" src="https://cdn-games.codingame.com/community/2638020-1797695232680/01b8d2a465a669fc7d78574f2808a20ac62e4fce5c0bf091d8770dc1ef9f33eb.png" alt="6x6 board from Blue's View after Turn 1: Red plays 4 3 H hidden, Blue sees H1 clue on Row 3 and is forced onto Row 3" style="width: 100%; height: auto;">
+      </div>
+      <div class="legend">
+        <div class="title">Turn 1, Red: <code>4 3 H</code> &mdash; Blue's View</div>
+        <div class="description">Red's piece at (<const>4</const>, <const>3</const>) stays hidden. Blue sees <const>1</const> horizontal clue on Row <const>3</const>, receives <var>oppX</var> = <const>-1</const> and <var>oppY</var> = <const>-1</const>, and must answer on Row <const>3</const>.</div>
+      </div>
+    </div>
+    <div class="statement-example-horizontal">
+      <div class="header" style="width: 195px;">
+        <img data-asset="stmt_ex6_t2.png" src="https://cdn-games.codingame.com/community/2638020-1797695232680/429d7b2b3ae959aeff24388b544f5cd04b263302bb366f418c41b0d73a2759ad.png" alt="6x6 board from Red's View after Turn 2: Blue plays 1 3 V, switching direction so (1,3) is revealed, Column 1 is forced, and all Blue pieces are shielded" style="width: 100%; height: auto;">
+      </div>
+      <div class="legend">
+        <div class="title">Turn 2, Blue: <code>1 3 V</code> &mdash; Red's View</div>
+        <div class="description">Switching from <action>H</action> to <action>V</action> reveals Blue's piece at (<const>1</const>, <const>3</const>). Red must play in Column <const>1</const> and receives <var>block</var> = <const>1</const>, shielding <b>all</b> Blue pieces on Turn <const>3</const>.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHIELD CONDITION -->
+  <div class="statement-section statement-expertrules">
+    <h2><span class="icon icon-expertrules">&nbsp;</span><span>Shield Condition</span></h2>
+    <div class="statement-expert-rules-content">
+      <p>An attack on your opponent's piece on (<var>x</var>, <var>y</var>) is shielded if any of the following conditions holds:</p>
+      <ul>
+        <li><var>block</var> = <const>1</const>. Your opponent's preceding move was a direction switch, giving all their pieces a 1-turn Shield.</li>
+        <li><var>protDir</var> = <const>0</const> and <var>y</var> = <var>protCoord</var>. Your opponent's preceding move was a non-winning capture, giving their pieces in row <var>y</var> a 1-turn Protected Line (<action>H</action>).</li>
+        <li><var>protDir</var> = <const>1</const> and <var>x</var> = <var>protCoord</var>. Your opponent's preceding move was a non-winning capture, giving their pieces in column <var>x</var> a 1-turn Protected Line (<action>V</action>).</li>
+      </ul>
+      <p>Empty-square placements inside a Protected Line remain legal.</p>
+    </div>
+  </div>
+
+  <!-- RESOLUTION ORDER -->
+  <div class="statement-section statement-expertrules">
+    <h2><span class="icon icon-expertrules">&nbsp;</span><span>Resolution Order</span></h2>
+    <div class="statement-expert-rules-content">
+      <p>After every accepted move, the referee resolves effects and end conditions in this exact order:</p>
+      <ol>
+        <li><b>Line Win:</b> owning a full row or column wins immediately. Captures that complete a line skip Cross-Heal and Protected Line.</li>
+        <li><b>Non-Winning Capture Rewards:</b> apply Cross-Heal while preserving official visibility, then set the 1-turn Protected Line.</li>
+        <li><b>Dead-Board Draw:</b> each player owns at least one locked piece in every row and every column, even if empty squares remain.</li>
+        <li><b>No-Legal-Moves Win:</b> the next player has zero legal squares anywhere.</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- TECHNICAL DETAILS -->
+  <div class="statement-section statement-expertrules">
+    <h2><span class="icon icon-expertrules">&nbsp;</span><span>Technical Details</span></h2>
+    <div class="statement-expert-rules-content">
+      <ul>
+        <li><b>Raw clues:</b> Clue counts reflect all officially hidden enemy pieces. A clue is removed only when its corresponding piece is officially revealed, regardless of whether its location can already be deduced.</li>
+        <li><b>Finite game length:</b> Every legal <const>6&times;6</const> game ends within <const>432</const> turns. When the game ends, all hidden pieces are revealed in the viewer.</li>
+        <li><b>Source code:</b> The referee and viewer source code, excluding the league bosses, is available on <a href="https://github.com/Joaoprcf/guessline-codingame" target="_blank">GitHub</a>. The full formal rules specification and finiteness proof are archived at <a href="https://doi.org/10.5281/zenodo.25418933" target="_blank">Zenodo DOI 10.5281/zenodo.25418933</a>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- PROTOCOL -->
+  <div class="statement-section statement-protocol">
+    <h2><span class="icon icon-protocol">&nbsp;</span><span>Game Protocol</span></h2>
+
+    <div class="blk">
+      <div class="title">Initialization Input</div>
+      <div class="text">
+        Read once before the game loop.<br>
+        <span class="statement-lineno">Line 1:</span> <const>2</const> space-separated integers <var>boardSize</var>, equal to <const>6</const> in Wood 1, and <var>myId</var>, equal to <const>0</const> for first player Blue X or <const>1</const> for second player Red O.
+      </div>
+    </div>
+
+    <div class="blk">
+      <div class="title">Input for one game turn</div>
+      <div class="text">
+        Sent only when it is your turn.<br>
+        <span class="statement-lineno">Line 1:</span> <const>6</const> space-separated integers <var>turn</var> <var>constraintDir</var> <var>constraintCoord</var> <var>block</var> <var>protDir</var> <var>protCoord</var>.
+        <ul>
+          <li><var>turn</var>: zero-based global turn number. Blue plays even turns and Red plays odd turns.</li>
+          <li><var>constraintDir</var>: forced line direction, <const>-1</const> for Free Move, <const>0</const> for row, or <const>1</const> for column.</li>
+          <li><var>constraintCoord</var>: index of the forced row or column, or <const>-1</const> for a Free Move.</li>
+          <li><var>block</var>: <const>1</const> when all opponent pieces are shielded this turn by a direction switch, otherwise <const>0</const>.</li>
+          <li><var>protDir</var>: direction of the opponent's Protected Line, <const>0</const> for row, <const>1</const> for column, or <const>-1</const> if none.</li>
+          <li><var>protCoord</var>: index of that Protected Line, or <const>-1</const> if none.</li>
+          <li>On Turn <const>0</const>, Line 1 is <const>0 -1 -1 0 -1 -1</const>.</li>
+        </ul>
+
+        <span class="statement-lineno">Line 2:</span> <const>3</const> space-separated integers <var>oppResult</var> <var>oppX</var> <var>oppY</var>.
+        <ul>
+          <li><var>oppResult</var>: outcome of the opponent's last move: <const>-1</const> none; <const>0</const> placed; <const>1</const> hit, including a shielded hit on a revealed piece; <const>2</const> captured; <const>3</const> a shielded hit that revealed a hidden piece.</li>
+          <li><var>oppX</var> and <var>oppY</var>: coordinates of the square targeted by the opponent's last move. A hidden opponent placement sets <var>oppX</var> and <var>oppY</var> to <const>-1</const>.</li>
+          <li>On Turn <const>0</const>, Line 2 is <const>-1 -1 -1</const>.</li>
+          <li>On Turn <const>1</const>, Line 2 is <const>0</const> <var>oppX</var> <var>oppY</var>.</li>
+        </ul>
+
+        <span class="statement-lineno">Line 3:</span> <const>2</const> space-separated integers <var>myPrevResult</var> <var>myDroppedClueDir</var>.
+        <ul>
+          <li><var>myPrevResult</var>: outcome of your previous move, using the same outcome codes as <var>oppResult</var>, or <const>-1</const> on your first turn.</li>
+          <li><var>myDroppedClueDir</var>: hidden enemy clue removed by your previous move: <const>0</const> for a row clue, <const>1</const> for a column clue, or <const>-1</const> if no clue was removed.</li>
+          <li>On Turn <const>0</const> for Blue and Turn <const>1</const> for Red, Line 3 is <const>-1 -1</const>.</li>
+        </ul>
+
+        <span class="statement-lineno">Line 4:</span> <var>boardSize</var> space-separated integers <var>rowClue</var>, the raw horizontal clues for rows <const>0</const> through <const>5</const>.<br>
+        <span class="statement-lineno">Line 5:</span> <var>boardSize</var> space-separated integers <var>colClue</var>, the raw vertical clues for columns <const>0</const> through <const>5</const>.<br>
+        <span class="statement-lineno">Next <var>boardSize</var> lines:</span> string <var>boardRow</var> from top row <const>0</const> to bottom row <const>5</const>, where each character is:
+        <ul>
+          <li><const>.</const> empty square or hidden enemy piece</li>
+          <li><const>M</const> your hidden intact piece</li>
+          <li><const>V</const> your revealed intact piece</li>
+          <li><const>1</const> or <const>2</const> your piece with <const>1</const> or <const>2</const> cracks</li>
+          <li><const>L</const> your permanently locked piece</li>
+          <li><const>E</const> enemy revealed intact piece</li>
+          <li><const>c</const> or <const>C</const> enemy piece with <const>1</const> or <const>2</const> cracks</li>
+          <li><const>X</const> enemy permanently locked piece &mdash; this letter is not the Blue X symbol</li>
+        </ul>
+        <span class="statement-lineno">Next line:</span> integer <var>validCellCount</var>, always at least <const>1</const>.<br>
+        <span class="statement-lineno">Next <var>validCellCount</var> lines:</span> <const>2</const> space-separated integers <var>validX</var> <var>validY</var>, listing all legal squares in row-major order.
+      </div>
+    </div>
+
+    <div class="blk">
+      <div class="title">Output for one game turn</div>
+      <div class="text">
+        <span class="statement-lineno">1 line:</span> <var>x</var> <var>y</var> <var>dir</var> followed by an optional short message.<br>
+        <var>x</var> and <var>y</var> are the coordinates of a legal square on which to play, and <var>dir</var> must be uppercase <action>H</action> or <action>V</action>. The whole line must contain at most <const>256</const> characters. The viewer displays up to <const>32</const> characters of the message.
+      </div>
+    </div>
+
+    <div class="blk">
+      <div class="title">Constraints</div>
+      <div class="text">
+        Response time for first turn &le; <const>1000</const> ms<br>
+        Response time per turn &le; <const>50</const> ms
+      </div>
+    </div>
+  </div>
+
+  <!-- CREDITS -->
+  <div style="margin-top: 12px; font-size: 0.88em; opacity: 0.82;">
+    <b>Guessline</b> v2.0.0 by João Ferreira, <code>ja_fica</code> &middot;
+    <a href="https://github.com/Joaoprcf/guessline-codingame" target="_blank">Referee Source Code</a> &middot;
+    <a href="https://doi.org/10.5281/zenodo.25418933" target="_blank">Official Rules DOI</a> &middot;
+    <a href="https://youtu.be/6FhXYBfZ4t8" target="_blank">Video Walkthrough</a>
+  </div>
+</div>

@@ -1,0 +1,38 @@
+read boardSize:int myId:int
+gameloop
+read turn:int constraintDir:int constraintCoord:int block:int protDir:int protCoord:int
+read oppResult:int oppX:int oppY:int
+read myPrevResult:int myDroppedClueDir:int
+loopline boardSize rowClue:int
+loopline boardSize colClue:int
+loop boardSize read boardRow:word(6)
+read validCellCount:int
+loop validCellCount read validX:int validY:int
+write 0 0 H
+
+STATEMENT
+Complete a full row or column, or leave your opponent with no legal moves unless the dead-board draw condition applies.
+
+INPUT
+boardSize: side length of the square grid, 4 in Wood 2 and 6 in Wood 1
+myId: 0 for first player Blue X, 1 for second player Red O
+turn: 0-indexed global turn counter, 0 on Blue's first move and 1 on Red's reply
+constraintDir: forced line direction, -1 for Free Move, 0 for row, 1 for column
+constraintCoord: forced row or column index from 0 to boardSize - 1, or -1 if Free Move
+block: 1 if opponent switched direction and activated a 1-turn shield, else 0
+protDir: Capture Protected Line direction, -1 for none, 0 for row, 1 for column
+protCoord: Capture Protected Line index from 0 to boardSize - 1, or -1 if none
+oppResult: opponent's last move outcome, -1 none, 0 placed, 1 hit, 2 captured, 3 revealed
+oppX: x-coordinate of the square targeted by opponent's last move, or -1 on turn 0 or hidden placement
+oppY: y-coordinate of the square targeted by opponent's last move, or -1 on turn 0 or hidden placement
+myPrevResult: outcome of your previous move, -1 none, 0 placed, 1 hit, 2 captured, 3 revealed
+myDroppedClueDir: hidden enemy clue removed by your previous move, 0 for row, 1 for column, or -1 for none
+rowClue: raw count of officially hidden enemy pieces carrying a horizontal clue in each row
+colClue: raw count of officially hidden enemy pieces carrying a vertical clue in each column
+boardRow: one row of the board from your viewpoint using characters . M V 1 2 L E c C X
+validCellCount: number of legal target squares this turn, always at least 1
+validX: x-coordinate of a legal target square
+validY: y-coordinate of a legal target square
+
+OUTPUT
+Write x y dir followed by an optional message, where (x, y) is a legal cell from the input list and dir is H or V. Replace the placeholder 0 0 H with your move.
