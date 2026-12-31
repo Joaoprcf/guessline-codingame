@@ -20,8 +20,8 @@ turn: 0-indexed global turn counter, 0 on Blue's first move and 1 on Red's reply
 constraintDir: forced line direction, -1 for Free Move, 0 for row, 1 for column
 constraintCoord: forced row or column index from 0 to boardSize - 1, or -1 if Free Move
 block: 1 if opponent switched direction and activated a 1-turn shield, else 0
-protDir: Capture Protected Line direction, -1 for none, 0 for row, 1 for column
-protCoord: Capture Protected Line index from 0 to boardSize - 1, or -1 if none
+protDir: Protected Line direction, -1 for none, 0 for row, 1 for column
+protCoord: Protected Line index from 0 to boardSize - 1, or -1 if none
 oppResult: opponent's last move outcome, -1 none, 0 placed, 1 hit, 2 captured, 3 revealed
 oppX: x-coordinate of the square targeted by opponent's last move, or -1 on turn 0 or hidden placement
 oppY: y-coordinate of the square targeted by opponent's last move, or -1 on turn 0 or hidden placement

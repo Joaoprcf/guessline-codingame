@@ -132,7 +132,19 @@ def draw_pill(
     return box
 
 
+@lru_cache(maxsize=None)
+def load_icon(name: str, px: int) -> Image.Image:
+    icon = Image.open(ASSETS_DIR / name).convert("RGBA")
+    return icon.resize((px, px), Image.Resampling.LANCZOS)
+
+
+def paste_icon(img: Image.Image, name: str, cx: int, cy: int, px: int) -> None:
+    icon = load_icon(name, px)
+    img.paste(icon, (cx - px // 2, cy - px // 2), icon)
+
+
 def draw_board(
+    img: Image.Image,
     draw: ImageDraw.ImageDraw,
     bx: int,
     by: int,
@@ -258,7 +270,7 @@ def draw_board(
             draw.rounded_rectangle((px0, py0, px1, py1), radius=12, fill=fill, outline=border, width=bw)
 
         glyph = "X" if side == "B" else "O"
-        gy_off = -6 if (locked or cracks > 0 or tag) else -1
+        gy_off = -12 if locked else (-6 if (cracks > 0 or tag) else -1)
         draw.text((tx + cell // 2, ty + cell // 2 + gy_off), glyph, font=glyph_font, fill=WHITE, anchor="mm")
 
         if hidden and p.get("clue_dir"):
@@ -270,7 +282,8 @@ def draw_board(
             draw.line((px1 - 8, py0 + 8, px0 + 8, py1 - 8), fill=CRACK_CRIT, width=max(4, cell // 24))
 
         if locked:
-            draw.text((tx + cell // 2, py1 - 12), "LOCK", font=small_font, fill=AMBER, anchor="mm")
+            lock_px = max(24, int(cell * 0.27))
+            paste_icon(img, "icon_lock.png", tx + cell // 2, py1 - lock_px // 2 - 4, lock_px)
         elif cracks == 2:
             draw.text((tx + cell // 2, py1 - 12), "2/3", font=small_font, fill=CRACK_CRIT, anchor="mm")
         elif cracks == 1:
@@ -291,7 +304,8 @@ def draw_board(
             )
 
         if shielded_badge:
-            draw_shield_icon(draw, px1 - 14, py0 + 16, max(12, cell // 8), SKY, WHITE)
+            sh_px = max(24, int(cell * 0.28))
+            paste_icon(img, "icon_shield.png", px1 - sh_px // 2 + 2, py0 + sh_px // 2 - 2, sh_px)
 
     # Target, heal, and Turn-1 forbidden rings
     if target_cell is not None:
@@ -302,6 +316,8 @@ def draw_board(
     for (x, y) in healed_cells:
         tx, ty = bx + x * cell, by + y * cell
         draw.rounded_rectangle((tx + 4, ty + 4, tx + cell - 4, ty + cell - 4), radius=10, outline=EMERALD, width=5)
+        hl_px = max(24, int(cell * 0.26))
+        paste_icon(img, "icon_heal.png", tx + cell - pad - hl_px // 2 + 2, ty + pad + hl_px // 2 - 2, hl_px)
 
     if forbidden_cell is not None:
         x, y = forbidden_cell
@@ -350,6 +366,7 @@ def gen_grid(n: int, out_path: Path) -> int:
     img = Image.new("RGB", (w, h), BG_DARK)
     draw = ImageDraw.Draw(img)
     draw_board(
+        img,
         draw,
         margin_l,
         margin_t,
@@ -385,6 +402,7 @@ def gen_clues_views(out_path: Path) -> int:
 
     # Red's View: sees Blue revealed X at (1,1) and own hidden O at (3,2).
     draw_board(
+        img,
         draw,
         left_x,
         top_y,
@@ -405,6 +423,7 @@ def gen_clues_views(out_path: Path) -> int:
 
     # Blue's View: sees own X at (1,1), empty Row 2 with Amber highlight, and Red H1 pill!
     draw_board(
+        img,
         draw,
         right_x,
         top_y,
@@ -453,6 +472,7 @@ def gen_capture_rewards(out_path: Path) -> int:
     # BEFORE header & board
     draw.text((w // 2, 36), "BEFORE: Blue attacks Red O at (2, 1) with 2 1 H", font=hdr_font, fill=WHITE, anchor="mm")
     draw_board(
+        img,
         draw,
         bx,
         top_y,
@@ -482,7 +502,7 @@ def gen_capture_rewards(out_path: Path) -> int:
         draw,
         w // 2,
         top_y + board_px + 86,
-        "AFTER 2 1 H: LOCK + Cross-Heal + Protected Row 1",
+        "AFTER 2 1 H: Locked + Cross-Heal + Protected Row 1",
         fill=FRAME_BG,
         text_color=EMERALD,
         font_size=23,
@@ -493,6 +513,7 @@ def gen_capture_rewards(out_path: Path) -> int:
 
     # AFTER board
     draw_board(
+        img,
         draw,
         bx,
         bot_y,
@@ -500,21 +521,22 @@ def gen_capture_rewards(out_path: Path) -> int:
         cell,
         pieces={
             (2, 1): {"side": "B", "locked": True},
-            (0, 1): {"side": "B", "tag": "HEALED", "tag_color": EMERALD},
-            (2, 3): {"side": "B", "tag": "HEALED", "tag_color": EMERALD},
+            (0, 1): {"side": "B"},
+            (2, 3): {"side": "B"},
             (0, 3): {"side": "B", "cracks": 1},
         },
         protected=("H", 1),
         healed_cells={(0, 1), (2, 3)},
     )
-    draw_shield_icon(draw, bx + cell - 24, bot_y + cell + 24, 14, EMERALD, WHITE)
+    paste_icon(img, "icon_protected.png", rx + 16, bot_y + cell + cell // 2 - 28, 30)
 
     # AFTER side callouts
-    draw.text((rx, bot_y + cell + cell // 2 - 28), "Protected Line:", font=note_font, fill=EMERALD, anchor="lm")
+    draw.text((rx + 36, bot_y + cell + cell // 2 - 28), "Protected Line:", font=note_font, fill=EMERALD, anchor="lm")
     draw.text((rx, bot_y + cell + cell // 2 + 2), "ONLY Row 1 (H)", font=sub_font, fill=WHITE, anchor="lm")
     draw.text((rx, bot_y + cell + cell // 2 + 30), "Col 2 not shielded", font=sub_font, fill=MUTED, anchor="lm")
 
-    draw.text((rx, bot_y + 3 * cell + cell // 2 - 28), "Cross-Heal (+):", font=note_font, fill=EMERALD, anchor="lm")
+    paste_icon(img, "icon_heal.png", rx + 16, bot_y + 3 * cell + cell // 2 - 28, 30)
+    draw.text((rx + 36, bot_y + 3 * cell + cell // 2 - 28), "Cross-Heal:", font=note_font, fill=EMERALD, anchor="lm")
     draw.text((rx, bot_y + 3 * cell + cell // 2 + 2), "BOTH (0, 1) & (2, 3)", font=sub_font, fill=WHITE, anchor="lm")
     draw.text((rx, bot_y + 3 * cell + cell // 2 + 30), "(0, 3) stays 1/3", font=sub_font, fill=MUTED, anchor="lm")
 
@@ -546,6 +568,7 @@ def gen_example_turn(
 
     if step == 0:
         draw_board(
+            img,
             draw,
             bx,
             by,
@@ -557,6 +580,7 @@ def gen_example_turn(
         )
     elif step == 1:
         draw_board(
+            img,
             draw,
             bx,
             by,
@@ -571,6 +595,7 @@ def gen_example_turn(
             draw.text((bx + cx * cell + cell // 2, by + p1[1] * cell + cell // 2), "?", font=q_font, fill=AMBER, anchor="mm")
     else:
         draw_board(
+            img,
             draw,
             bx,
             by,

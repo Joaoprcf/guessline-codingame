@@ -7,6 +7,7 @@ import com.codingame.gameengine.module.entities.GraphicEntityModule;
 import com.codingame.gameengine.module.entities.Group;
 import com.codingame.gameengine.module.entities.RoundedRectangle;
 import com.codingame.gameengine.module.entities.Text;
+import com.codingame.gameengine.module.tooltip.TooltipModule;
 
 final class BoardOverlays {
     private static final int BLUE_FILL = 0x2563EB;
@@ -17,6 +18,7 @@ final class BoardOverlays {
     private static final int SKY = 0x38BDF8;
     private static final int WHITE = 0xF8FAFC;
 
+    private final TooltipModule tooltips;
     private final int size;
     private final int cellPx;
 
@@ -30,23 +32,24 @@ final class BoardOverlays {
 
     private final int[][] prevRowClues;
     private final int[][] prevColClues;
-    private int prevCDir = -9, prevCCoord = -9;
+    private int prevCDir = -9, prevCCoord = -9, prevCActive = -9;
     private boolean prevCBlock = false;
-    private int prevPDir = -9, prevPCoord = -9;
+    private int prevPDir = -9, prevPCoord = -9, prevPDefender = -9;
     private boolean prevWinShown = false;
 
-    BoardOverlays(GraphicEntityModule gem, Group clueToggleGroup, int size, int cellPx) {
+    BoardOverlays(GraphicEntityModule gem, TooltipModule tooltips, Group clueToggleGroup, int size, int cellPx) {
+        this.tooltips = tooltips;
         this.size = size;
         this.cellPx = cellPx;
 
         constraintBar = gem.createRoundedRectangle()
-            .setRadius(10).setFillAlpha(0.18).setLineWidth(4).setAlpha(0).setZIndex(6);
+            .setRadius(10).setFillAlpha(0.18).setLineWidth(4).setVisible(false).setZIndex(6);
         protectedBar = gem.createRoundedRectangle()
-            .setRadius(10).setFillColor(EMERALD).setFillAlpha(0.14)
-            .setLineColor(EMERALD).setLineWidth(5).setAlpha(0).setZIndex(7);
+            .setRadius(10).setFillColor(EMERALD).setFillAlpha(0.15)
+            .setLineColor(EMERALD).setLineWidth(5).setVisible(false).setZIndex(7);
         winBar = gem.createRoundedRectangle()
             .setRadius(12).setFillColor(AMBER).setFillAlpha(0.24)
-            .setLineColor(0xFDE047).setLineWidth(6).setAlpha(0).setZIndex(35);
+            .setLineColor(0xFDE047).setLineWidth(6).setVisible(false).setZIndex(35);
 
         rowClueBg = new RoundedRectangle[2][size];
         rowClueTxt = new Text[2][size];
@@ -59,22 +62,23 @@ final class BoardOverlays {
             Arrays.fill(prevColClues[p], -1);
         }
 
-        int pillW = 46;
-        int pillH = 28;
+        int pillW = 54;
+        int pillH = 36;
         int[] pillColors = { BLUE_FILL, RED_FILL };
 
         for (int y = 0; y < size; y++) {
             int cy = BoardView.BOARD_Y + y * cellPx + cellPx / 2;
             for (int p = 0; p < 2; p++) {
-                int rx = BoardView.BOARD_X + BoardView.BOARD_PX + 18 + p * (pillW + 8);
+                int rx = BoardView.BOARD_X + BoardView.BOARD_PX + 18 + p * (pillW + 6);
                 int ry = cy - pillH / 2;
                 rowClueBg[p][y] = gem.createRoundedRectangle()
-                    .setX(rx).setY(ry).setWidth(pillW).setHeight(pillH).setRadius(7)
+                    .setX(rx).setY(ry).setWidth(pillW).setHeight(pillH).setRadius(9)
                     .setFillColor(pillColors[p]).setLineColor(WHITE).setLineAlpha(0.35).setLineWidth(1.5)
-                    .setAlpha(0);
+                    .setAlpha(0.94).setVisible(false);
                 rowClueTxt[p][y] = gem.createText("")
                     .setX(rx + pillW / 2).setY(cy).setAnchor(0.5)
-                    .setFontSize(17).setFontWeight(Text.FontWeight.BOLD).setFillColor(WHITE).setAlpha(0);
+                    .setFontSize(23).setFontWeight(Text.FontWeight.BOLD).setFillColor(WHITE)
+                    .setVisible(false);
                 clueToggleGroup.add(rowClueBg[p][y], rowClueTxt[p][y]);
             }
         }
@@ -83,14 +87,15 @@ final class BoardOverlays {
             int cx = BoardView.BOARD_X + x * cellPx + cellPx / 2;
             for (int p = 0; p < 2; p++) {
                 int bx = cx - pillW / 2;
-                int by = BoardView.BOARD_Y + BoardView.BOARD_PX + 16 + p * (pillH + 6);
+                int by = BoardView.BOARD_Y + BoardView.BOARD_PX + 18 + p * (pillH + 6);
                 colClueBg[p][x] = gem.createRoundedRectangle()
-                    .setX(bx).setY(by).setWidth(pillW).setHeight(pillH).setRadius(7)
+                    .setX(bx).setY(by).setWidth(pillW).setHeight(pillH).setRadius(9)
                     .setFillColor(pillColors[p]).setLineColor(WHITE).setLineAlpha(0.35).setLineWidth(1.5)
-                    .setAlpha(0);
+                    .setAlpha(0.94).setVisible(false);
                 colClueTxt[p][x] = gem.createText("")
                     .setX(cx).setY(by + pillH / 2).setAnchor(0.5)
-                    .setFontSize(17).setFontWeight(Text.FontWeight.BOLD).setFillColor(WHITE).setAlpha(0);
+                    .setFontSize(23).setFontWeight(Text.FontWeight.BOLD).setFillColor(WHITE)
+                    .setVisible(false);
                 clueToggleGroup.add(colClueBg[p][x], colClueTxt[p][x]);
             }
         }
@@ -100,22 +105,37 @@ final class BoardOverlays {
         // Blue hidden pieces appear in Red's (seat 1) raw clues; Red hidden pieces in Blue's (seat 0).
         int[][] rClues = { engine.rawRowClues(1), engine.rawRowClues(0) };
         int[][] cClues = { engine.rawColClues(1), engine.rawColClues(0) };
+        String[] owners = { "Blue (X)", "Red (O)" };
 
         for (int p = 0; p < 2; p++) {
             for (int y = 0; y < size; y++) {
                 int v = rClues[p][y];
                 if (v != prevRowClues[p][y]) {
                     prevRowClues[p][y] = v;
-                    rowClueBg[p][y].setAlpha(v > 0 ? 0.92 : 0.0, Curve.NONE);
-                    rowClueTxt[p][y].setText(v > 0 ? ("H" + v) : "").setAlpha(v > 0 ? 1.0 : 0.0, Curve.NONE);
+                    boolean show = v > 0;
+                    rowClueBg[p][y].setVisible(show);
+                    rowClueTxt[p][y].setVisible(show).setText(show ? ("H" + v) : "");
+                    tooltips.setTooltipText(
+                        rowClueBg[p][y],
+                        show
+                            ? ("Row " + y + ": " + v + " hidden " + owners[p] + "\n(horizontal clue)")
+                            : ""
+                    );
                 }
             }
             for (int x = 0; x < size; x++) {
                 int v = cClues[p][x];
                 if (v != prevColClues[p][x]) {
                     prevColClues[p][x] = v;
-                    colClueBg[p][x].setAlpha(v > 0 ? 0.92 : 0.0, Curve.NONE);
-                    colClueTxt[p][x].setText(v > 0 ? ("V" + v) : "").setAlpha(v > 0 ? 1.0 : 0.0, Curve.NONE);
+                    boolean show = v > 0;
+                    colClueBg[p][x].setVisible(show);
+                    colClueTxt[p][x].setVisible(show).setText(show ? ("V" + v) : "");
+                    tooltips.setTooltipText(
+                        colClueBg[p][x],
+                        show
+                            ? ("Col " + x + ": " + v + " hidden " + owners[p] + "\n(vertical clue)")
+                            : ""
+                    );
                 }
             }
         }
@@ -123,37 +143,58 @@ final class BoardOverlays {
         boolean showWin = !suppressOverlays && engine.isFinished() && engine.getTermKind() == GameEngine.TERM_LINE;
         if (showWin && !prevWinShown) {
             positionLineBar(winBar, engine.getWinDir(), engine.getWinCoord());
-            winBar.setAlpha(1.0, Curve.NONE);
+            winBar.setVisible(true);
+            String winLine = (engine.getWinDir() == GameEngine.DIR_ROW ? "Row " : "Col ") + engine.getWinCoord();
+            tooltips.setTooltipText(winBar, "Winning line: " + winLine);
             prevWinShown = true;
         }
+
+        int activeSeat = engine.getActiveSeat();
+        int defenderSeat = 1 - activeSeat;
 
         int cd = (suppressOverlays || showWin) ? GameEngine.DIR_NONE : engine.getConstraintDir();
         int cc = (suppressOverlays || showWin) ? -1 : engine.getConstraintCoord();
         boolean cb = !suppressOverlays && !showWin && engine.isBlockActive();
-        if (cd != prevCDir || cc != prevCCoord || cb != prevCBlock) {
+        if (cd != prevCDir || cc != prevCCoord || cb != prevCBlock || activeSeat != prevCActive) {
             prevCDir = cd;
             prevCCoord = cc;
             prevCBlock = cb;
+            prevCActive = activeSeat;
             if (cd == GameEngine.DIR_NONE) {
-                constraintBar.setAlpha(0, Curve.NONE);
+                constraintBar.setVisible(false);
+                tooltips.setTooltipText(constraintBar, "");
             } else {
                 positionLineBar(constraintBar, cd, cc);
                 constraintBar.setFillColor(cb ? SKY : GOLD, Curve.NONE)
                     .setLineColor(cb ? SKY : GOLD, Curve.NONE)
-                    .setAlpha(1.0, Curve.NONE);
+                    .setVisible(true);
+                String line = (cd == GameEngine.DIR_ROW ? "Row " : "Col ") + cc;
+                tooltips.setTooltipText(
+                    constraintBar,
+                    cb
+                        ? ("Forced " + line + " + 1-Turn Shield\nAll " + owners[defenderSeat] + " pieces shielded")
+                        : ("Forced " + line + "\n" + owners[activeSeat] + " must play on this line")
+                );
             }
         }
 
         int pd = suppressOverlays ? GameEngine.DIR_NONE : engine.getProtectedDir();
         int pc = suppressOverlays ? -1 : engine.getProtectedCoord();
-        if (pd != prevPDir || pc != prevPCoord) {
+        if (pd != prevPDir || pc != prevPCoord || defenderSeat != prevPDefender) {
             prevPDir = pd;
             prevPCoord = pc;
+            prevPDefender = defenderSeat;
             if (pd == GameEngine.DIR_NONE) {
-                protectedBar.setAlpha(0, Curve.NONE);
+                protectedBar.setVisible(false);
+                tooltips.setTooltipText(protectedBar, "");
             } else {
                 positionLineBar(protectedBar, pd, pc);
-                protectedBar.setAlpha(1.0, Curve.NONE);
+                protectedBar.setVisible(true);
+                String line = (pd == GameEngine.DIR_ROW ? "Row " : "Col ") + pc;
+                tooltips.setTooltipText(
+                    protectedBar,
+                    "Protected " + line + " (1 turn)\n" + owners[defenderSeat] + " pieces here take no damage"
+                );
             }
         }
     }

@@ -132,6 +132,28 @@ class RefereeIntegrationTest {
         }
     }
 
+    public static class LongMessageBot {
+        public static void main(String[] args) {
+            Scanner sc = new Scanner(System.in);
+            int n = sc.nextInt();
+            sc.nextInt();
+            while (sc.hasNextInt()) {
+                for (int i = 0; i < 11; i++) sc.nextInt();
+                for (int i = 0; i < 2 * n; i++) sc.nextInt();
+                for (int i = 0; i < n; i++) sc.next();
+                int count = sc.nextInt();
+                int fx = 0, fy = 0;
+                for (int i = 0; i < count; i++) {
+                    int vx = sc.nextInt();
+                    int vy = sc.nextInt();
+                    if (i == 0) { fx = vx; fy = vy; }
+                }
+                System.out.println(fx + " " + fy + " H forcing column 3 for the capture");
+                System.out.flush();
+            }
+        }
+    }
+
     public static class TimeoutBot {
         public static void main(String[] args) throws Exception {
             new CountDownLatch(1).await();
@@ -155,10 +177,37 @@ class RefereeIntegrationTest {
             if (em != null && em.isJsonPrimitive()) {
                 String cmds = em.getAsString();
                 assertFalse(cmds.contains("\\\\'"), "Decoded entitymodule contained double-backslash-quote hazard");
+                assertFalse(cmds.contains("\"it/\\'s my move\""), "Viewer message should not be wrapped in quotation marks");
                 if (cmds.contains("it/\\'s my move")) sawNormalized = true;
             }
         }
         assertTrue(sawNormalized, "Expected normalized message in decoded entitymodule commands");
+    }
+
+    @Test
+    void fullLengthMessageWrapsOntoMultipleLinesWithoutQuotes() {
+        String wrapped = ViewerController.wrapMessage("forcing column 3 for the capture");
+        assertEquals("forcing column 3\nfor the capture", wrapped);
+        String wide = ViewerController.wrapMessage("WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW");
+        assertTrue(wide.contains("\n"), "Expected wide unbroken 32-char message to hard-wrap");
+        for (String line : wide.split("\n")) {
+            assertTrue(line.length() <= 12, "Wide line exceeded safe width: " + line);
+        }
+
+        MultiplayerGameRunner runner = new MultiplayerGameRunner();
+        runner.setLeagueLevel(1);
+        runner.addAgent(LongMessageBot.class, "VeryLongCodinGamerNickname");
+        runner.addAgent(FirstLegalBot.class, "AnotherLongNickname123");
+        GameResult res = runner.simulate();
+        assertNull(res.failCause);
+        boolean sawWrapped = false;
+        for (String frame : res.views) {
+            if (frame.contains("forcing column 3\\nfor the capture")
+                || frame.contains("forcing column 3\\\\nfor the capture")) {
+                sawWrapped = true;
+            }
+        }
+        assertTrue(sawWrapped, "Expected wrapped 32-char message in viewer frames");
     }
 
     @Test
@@ -189,6 +238,13 @@ class RefereeIntegrationTest {
             int s1 = res.scores.get(1);
             assertTrue((s0 == 1 && s1 == 0) || (s0 == 0 && s1 == 1) || (s0 == 0 && s1 == 0),
                 "Unexpected scores: " + res.scores);
+            if (s0 != s1) {
+                boolean hasWinSummary = res.summaries.stream()
+                    .anyMatch(s -> s != null && (s.contains("wins by completing Row ")
+                        || s.contains("wins by completing Col ")
+                        || s.contains("wins by Immobilization!")));
+                assertTrue(hasWinSummary, "Expected updated console win summary in league " + league);
+            }
             assertNoQuotaWarnings(res);
         }
     }

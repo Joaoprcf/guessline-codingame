@@ -97,10 +97,10 @@ public class Referee extends AbstractReferee {
 
         if (engine.isFinished()) {
             finalizeNaturalOutcome();
-            viewer.renderTurn(engine, gameManager.getPlayers(), summary);
+            viewer.renderTurn(engine, gameManager.getPlayers());
             endMatch();
         } else {
-            viewer.renderTurn(engine, gameManager.getPlayers(), summary);
+            viewer.renderTurn(engine, gameManager.getPlayers());
         }
     }
 
@@ -131,8 +131,12 @@ public class Referee extends AbstractReferee {
         scores[w] = 1;
         scores[loser] = 0;
 
-        String winDetail = (engine.getTermKind() == GameEngine.TERM_LINE)
+        boolean lineWin = engine.getTermKind() == GameEngine.TERM_LINE;
+        String winDetail = lineWin
             ? ((engine.getWinDir() == GameEngine.DIR_ROW ? "Row " : "Col ") + engine.getWinCoord())
+            : "Immobilization";
+        String winSummary = lineWin
+            ? ("completing " + winDetail)
             : "Immobilization";
         labels[w] = "WIN (" + winDetail + ")";
         labels[loser] = "LOSS";
@@ -142,9 +146,9 @@ public class Referee extends AbstractReferee {
         gameManager.getPlayer(loser).setScore(0);
 
         Player winPlayer = gameManager.getPlayer(w);
-        gameManager.addTooltip(winPlayer, winPlayer.getNicknameToken() + " wins (" + winDetail + ")");
+        gameManager.addTooltip(winPlayer, winPlayer.getNicknameToken() + " wins by " + winSummary);
         gameManager.addToGameSummary(GameManager.formatSuccessMessage(
-            winPlayer.getNicknameToken() + " wins by " + winDetail + "!"
+            winPlayer.getNicknameToken() + " wins by " + winSummary + "!"
         ));
     }
 
@@ -179,7 +183,7 @@ public class Referee extends AbstractReferee {
 
     private static String formatMoveSummary(Player active, MoveEvent e) {
         String who = active.getNicknameToken();
-        String coord = "(" + e.x() + "," + e.y() + ")";
+        String coord = "(" + e.x() + ", " + e.y() + ")";
         String dStr = (e.chosenDir() == GameEngine.DIR_ROW) ? "H" : "V";
         return switch (e.result()) {
             case GameEngine.RES_PLACED -> {
@@ -193,9 +197,9 @@ public class Referee extends AbstractReferee {
             }
             case GameEngine.RES_CAPTURED -> {
                 int h = e.healedCells().length;
-                yield who + " CAPTURED " + coord + " " + dStr + (h > 0 ? " (+Healed " + h + ")" : "");
+                yield who + " captured " + coord + " " + dStr + (h > 0 ? " [Cross-Heal +" + h + "]" : "");
             }
-            case GameEngine.RES_REVEALED -> who + " probed " + coord + " [Shielded Reveal]";
+            case GameEngine.RES_REVEALED -> who + " revealed " + coord + " [Shielded]";
             default -> who + (e.hitShielded() ? " hit " + coord + " [Shielded]" : " cracked " + coord);
         };
     }

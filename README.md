@@ -16,7 +16,9 @@ Official [CodinGame Game Engine](https://github.com/CodinGame/codingame-game-eng
 - `src/main/java/com/codingame/game/MoveParser.java` — Strict output validation (`<= 256` chars, `x y H|V`, message sanitization up to `32` chars).
 - `src/main/java/com/codingame/game/BoardView.java`, `BoardOverlays.java`, `ViewerController.java` — 1920×1080 viewer renderer.
 - `config/` — League statements (`level1/` Wood 2 `4×4`, `level2/` Wood 1 `6×6`), `config.ini`, `stub.txt`, and `welcome_en.html`.
+- `tools/generate_viewer_assets.py` — Deterministic generator for viewer icon sprites (`src/main/resources/view/assets/icon_*.png`).
 - `tools/generate_statement_diagrams.py` — Deterministic generator for statement diagrams (`src/main/resources/view/assets/stmt_*.png`).
+- `tools/generate_cover_image.py` — Deterministic generator for the `1280×720` CodinGame cover image.
 
 ## Building & Testing Locally
 

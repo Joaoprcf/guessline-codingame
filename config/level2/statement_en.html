@@ -28,11 +28,17 @@
       <h3 style="font-size: 16px; font-weight: 700; padding-top: 12px; padding-bottom: 6px; color: #838891;">2. How a Turn Works</h3>
       <ul>
         <li>Player <const>0</const> plays <b>Blue X</b> and moves first. Player <const>1</const> plays <b>Red O</b> and moves second. Players alternate turns.</li>
-        <li>When no line is forced, you have a <b>Free Move</b> anywhere on the board. When your opponent forces a row or column, you must play on that line. A <b>legal square</b> is a square on the forced line, or anywhere on the board during a Free Move, that does not contain your own piece or a permanently locked piece. It may contain a hidden opponent piece. On Turn <const>1</const> only, Blue's opening square is not legal. A forced line always contains at least one legal square: the piece your opponent just placed there.</li>
+        <li>When no line is forced, you have a <b>Free Move</b> anywhere on the board. When your opponent forces a row or column, you must play on that line. A <b>legal square</b> is a square on the forced line, or anywhere on the board during a Free Move, that does not contain your own piece or a permanently locked piece. It may contain a hidden opponent piece. On Turn <const>1</const> only, Blue's opening square is not a legal square for Red. A forced line always contains at least one legal square: the piece your opponent just placed there.</li>
         <li>On your turn, pick a legal square (<var>x</var>, <var>y</var>) and a direction <var>dir</var>: <action>H</action> for row <var>y</var> or <action>V</action> for column <var>x</var>.</li>
       </ul>
 
-      <h3 style="font-size: 16px; font-weight: 700; padding-top: 12px; padding-bottom: 6px; color: #838891;">3. Playing on an Empty Square: Hidden Pieces &amp; Clues</h3>
+      <h3 style="font-size: 16px; font-weight: 700; padding-top: 12px; padding-bottom: 6px; color: #838891;">3. The First Two Turns</h3>
+      <ul>
+        <li><b>Turn 0, Blue's first move:</b> Blue may play on any square. That first piece starts <b>revealed</b> with no clue, and Red receives a <b>Free Move</b>. Blue's chosen <var>dir</var> has no effect on Turn <const>0</const>.</li>
+        <li><b>Turn 1, Red's reply:</b> Red cannot target Blue's opening square on Turn <const>1</const> only. Red places a <b>hidden</b> piece on any other square and sets the first forced line.</li>
+      </ul>
+
+      <h3 style="font-size: 16px; font-weight: 700; padding-top: 12px; padding-bottom: 6px; color: #838891;">4. Playing on an Empty Square: Hidden Pieces &amp; Clues</h3>
       <p>Each player receives one horizontal clue counter per row, <var>rowClue</var>, and one vertical clue counter per column, <var>colClue</var>, all starting at <const>0</const>. Each counter tracks how many officially hidden opponent pieces were placed with that direction in that row or column. Placing a hidden piece with <action>H</action> adds <const>+1</const> to your opponent's <var>rowClue</var> for row <var>y</var>, and placing with <action>V</action> adds <const>+1</const> to <var>colClue</var> for column <var>x</var>, without revealing the square. A clue decreases by <const>1</const> when that hidden piece is officially revealed by an attack.</p>
       <p>After Blue's opening move, placing on an empty square during a <b>Free Move</b> always keeps your piece hidden and forces your opponent onto row <var>y</var> for <action>H</action> or column <var>x</var> for <action>V</action>. A direction switch occurs only when you choose the direction perpendicular to an active forced line.</p>
       <ul>
@@ -44,14 +50,14 @@
         <em style="font-size: 0.88em; opacity: 0.85;">Shown on a 4&times;4 board; the rule is the same on 6&times;6.</em>
       </p>
 
-      <h3 style="font-size: 16px; font-weight: 700; padding-top: 12px; padding-bottom: 6px; color: #838891;">4. Hitting an Opponent's Piece: 3 Hits to Capture</h3>
+      <h3 style="font-size: 16px; font-weight: 700; padding-top: 12px; padding-bottom: 6px; color: #838891;">5. Hitting an Opponent's Piece: 3 Hits to Capture</h3>
       <ul>
         <li>Playing on an opponent's square, even by guessing a hidden one, spends your turn and gives your opponent a <b>Free Move</b> on the next turn. You must still output a direction <var>dir</var> when attacking, though it only matters on a non-winning capture, where it selects the Protected Line. Attacking never counts as a direction switch.</li>
         <li><b>3 unshielded hits capture the square:</b>
           <ul>
             <li><b>1st hit:</b> reveals the piece if hidden and adds <b>1 crack</b>.</li>
             <li><b>2nd hit:</b> adds a <b>2nd crack</b>, making the piece critical.</li>
-            <li><b>3rd hit:</b> <b>captures</b> the square. Ownership flips to you, cracks reset to <const>0</const>, and the piece becomes <b>permanently locked</b>. Locked pieces count toward completing a row or column.</li>
+            <li><b>3rd hit:</b> <b>captures</b> the square. Ownership flips to you, cracks reset to <const>0</const>, and the piece becomes <b>permanently locked</b>. Locked pieces count toward completing a row or column, just like unlocked pieces.</li>
           </ul>
         </li>
         <li><b>Non-winning capture rewards:</b> If the capture does not complete a winning row or column, both rewards apply:
@@ -63,7 +69,7 @@
         <li><b>Shielded hit:</b> deals no damage and cannot capture. If the piece was hidden, it becomes <b>revealed</b> with <const>0</const> cracks.</li>
       </ul>
       <p style="text-align: center; margin: 10px 0;">
-        <img data-asset="stmt_capture_rewards.png" src="https://cdn-games.codingame.com/community/2638020-1797695232680/9ee9770ded05622e0a32332ae29853274625222e63f0383bc1e7edcf6237d595.png" alt="Before and after Blue captures Red's critical piece at (2,1) with 2 1 H: (2,1) locks for Blue, Cross-Heal repairs both (0,1) in Row 1 and (2,3) in Col 2 while leaving off-cross (0,3) cracked, and Protected Line shields only Row 1" style="width: 440px; max-width: 100%; height: auto; border-radius: 8px;"><br>
+        <img data-asset="stmt_capture_rewards.png" src="https://cdn-games.codingame.com/community/2638020-1797695232680/a57a8c40c17994723463eb02f924c27bce8533deb2f627156f1951dae53a30ff.png" alt="Before and after Blue captures Red's critical piece at (2,1) with 2 1 H: (2,1) locks for Blue, Cross-Heal repairs both (0,1) in Row 1 and (2,3) in Col 2 while leaving off-cross (0,3) cracked, and Protected Line shields only Row 1" style="width: 440px; max-width: 100%; height: auto; border-radius: 8px;"><br>
         <em style="font-size: 0.88em; opacity: 0.85;">Shown on a 4&times;4 board; the rule is the same on 6&times;6.</em>
       </p>
 
@@ -84,12 +90,6 @@
           <tr><td style="padding:5px;">Revealed with <const>0</const>, <const>1</const>, or <const>2</const> cracks</td><td style="padding:5px;">Yes</td><td style="padding:5px;">No damage, no capture</td><td style="padding:5px;">No</td></tr>
         </tbody>
       </table>
-
-      <h3 style="font-size: 16px; font-weight: 700; padding-top: 12px; padding-bottom: 6px; color: #838891;">5. The First Two Turns</h3>
-      <ul>
-        <li><b>Turn 0, Blue's first move:</b> Blue may play on any square. That first piece starts <b>revealed</b> with no clue, and Red receives a <b>Free Move</b>. Blue's chosen <var>dir</var> has no effect on Turn <const>0</const>.</li>
-        <li><b>Turn 1, Red's reply:</b> Red cannot target Blue's opening square on Turn <const>1</const> only. Red places a <b>hidden</b> piece on any other square and sets the first forced line.</li>
-      </ul>
 
       <h3 style="font-size: 16px; font-weight: 700; padding-top: 12px; padding-bottom: 6px; color: #838891;">6. Dead-Board Draw</h3>
       <p>The game ends in a <b>Draw</b> if each player owns at least one permanently locked piece in every row and every column, even if empty squares remain. This condition takes precedence over winning by leaving the opponent with zero legal moves.</p>
@@ -148,7 +148,7 @@
     </div>
     <div class="statement-example-horizontal">
       <div class="header" style="width: 195px;">
-        <img data-asset="stmt_ex6_t2.png" src="https://cdn-games.codingame.com/community/2638020-1797695232680/429d7b2b3ae959aeff24388b544f5cd04b263302bb366f418c41b0d73a2759ad.png" alt="6x6 board from Red's View after Turn 2: Blue plays 1 3 V, switching direction so (1,3) is revealed, Column 1 is forced, and all Blue pieces are shielded" style="width: 100%; height: auto;">
+        <img data-asset="stmt_ex6_t2.png" src="https://cdn-games.codingame.com/community/2638020-1797695232680/8884e13adcf295026085d8ed198e7a01f7d756fa56327b4926d12519fc2053df.png" alt="6x6 board from Red's View after Turn 2: Blue plays 1 3 V, switching direction so (1,3) is revealed, Column 1 is forced, and all Blue pieces are shielded" style="width: 100%; height: auto;">
       </div>
       <div class="legend">
         <div class="title">Turn 2, Blue: <code>1 3 V</code> &mdash; Red's View</div>
